@@ -461,6 +461,7 @@ function updateRide(progress) {
 function paintRideTime() {
   const withinMinute=(state.rideTime%60_000)/1000;
   meterProgress.setAttribute('stroke-dasharray',withinMinute+' '+(60-withinMinute));
+  rideMeter.style.setProperty('--meter-p',(withinMinute/60).toFixed(4));
   const minutes=rideMinutes();
   const label='이용 시간 '+minutes+'분 '+Math.floor(withinMinute)+'초';
   if(rideMeter.getAttribute('aria-label')===label) return;
