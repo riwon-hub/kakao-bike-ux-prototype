@@ -42,6 +42,17 @@
     ['frequency', '카카오 T 바이크 이용 빈도', ['주 3회 이상', '주 1~2회', '월 1~3회', '월 1회 미만']],
     ['fare_uncertainty', '예상 요금을 알 수 없어서 카카오 T 바이크 이용을 망설이거나 다른 이동 수단을 고른 적이 있나요?', ['자주 있다', '가끔 있다', '거의 없다', '전혀 없다']]
   ];
+  // 설문 문항별 화면 예시: 화면을 떠올려야 답할 수 있는 문항에만 붙임. 그 문항까지 내려오면 나타남
+  const EXAMPLES = {
+    A3: ['assets/survey/zone.webp', '반납 구역 화면의 목적지 핀 (파란 핀)', 'tall'],
+    A4: ['assets/survey/warn-card.webp', '빨갛게 바뀐 길안내 카드', 'wide'],
+    B1: ['assets/survey/zone-area.webp', '반납 가능 구역 표시', 'wide'],
+    B2: ['assets/survey/ride-card.webp', '이용 중 상단 카드 (타이머 · 안내 · 도착 예정 시각 · 요금)', 'wide'],
+    B3: ['assets/survey/ride.webp', '이용 중 화면의 상단바', 'tall'],
+    B4: ['assets/survey/warn.webp', '서비스 불가 구역 경고 화면', 'tall'],
+    C4: ['assets/survey/ride-route.webp', '선택한 반납 구역까지 이어진 길안내', 'tall']
+  };
+  const example = id => EXAMPLES[id] ? `<figure class="q-example q-example-${EXAMPLES[id][2]}"><button type="button" aria-label="화면 예시 크게 보기"><img src="${EXAMPLES[id][0]}" alt="${EXAMPLES[id][1]}" loading="lazy"></button><figcaption>참고 화면 · ${EXAMPLES[id][1]}</figcaption></figure>` : '';
   const LIKERT_IDS = LIKERT_SECTIONS.flatMap(([, , items]) => items.map(text => text.split('.')[0]));
   const REQUIRED = [...BASIC.map(([id]) => id), ...LIKERT_IDS];
 
@@ -208,7 +219,7 @@
         </section>
         ${LIKERT_SECTIONS.map(([letter, title, items]) => `<section><h2>${letter}. ${title}</h2>${items.map(text => {
           const id = text.split('.')[0];
-          return `<div class="q" data-q="${id}"><p class="q-title"><small>${id}</small>${esc(text.slice(id.length + 2))}</p>
+          return `<div class="q" data-q="${id}"><p class="q-title"><small>${id}</small>${esc(text.slice(id.length + 2))}</p>${example(id)}
             ${choiceGroup(id, [1, 2, 3, 4, 5].map(n => [String(n), String(n)]), 'likert')}
             <div class="likert-ends"><span>전혀 그렇지 않다</span><span>매우 그렇다</span></div></div>`;
         }).join('')}</section>`).join('')}
@@ -220,6 +231,25 @@
       </form>`;
     document.body.append(root);
     const form = root.querySelector('form');
+    // 화면 예시는 해당 문항까지 내려왔을 때 나타나고, 누르면 크게 보임
+    const figures = [...root.querySelectorAll('.q-example')];
+    if ('IntersectionObserver' in window) {
+      const seen = new IntersectionObserver(entries => entries.forEach(entry => {
+        if (entry.isIntersecting) { entry.target.classList.add('shown'); seen.unobserve(entry.target); }
+      }), { root, rootMargin: '0px 0px -25% 0px' });
+      figures.forEach(figure => seen.observe(figure.closest('.q')));
+      figures.forEach(figure => { figure.closest('.q').classList.add('has-example'); });
+    } else figures.forEach(figure => figure.closest('.q').classList.add('shown'));
+    root.addEventListener('click', event => {
+      const button = event.target.closest('.q-example button');
+      if (!button) return;
+      const img = button.querySelector('img');
+      const zoom = document.createElement('div');
+      zoom.className = 'q-example-zoom';
+      zoom.innerHTML = `<img src="${img.getAttribute('src')}" alt="${img.alt}"><span>${img.alt} · 화면을 누르면 닫혀요</span>`;
+      zoom.onclick = () => zoom.remove();
+      document.body.append(zoom);
+    });
     const update = () => {
       const data = new FormData(form);
       const done = REQUIRED.filter(id => data.get(id)).length;

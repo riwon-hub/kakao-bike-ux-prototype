@@ -160,3 +160,17 @@ body[data-step=proto] .proto-guide:not([hidden]){
  .proto-guide-step{font-size:11px;padding:3px 7px}
 }
 @media(prefers-reduced-motion:reduce){.proto-guide.changed{animation:none}}
+
+/* 설문 문항별 화면 예시 (해당 문항까지 내려오면 나타남) */
+.survey .q-example{margin:0 0 14px;display:grid;justify-items:start;gap:6px}
+.survey .q.has-example:not(.shown) .q-example{opacity:0;transform:translateY(10px)}
+.survey .q-example{transition:opacity .45s ease,transform .45s ease}
+.survey .q-example button{padding:0;border:0;background:none;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
+.survey .q-example img{display:block;border-radius:14px;border:1px solid #e2e4e8;box-shadow:0 6px 18px rgba(16,22,36,.12);background:#fff}
+.survey .q-example-tall img{width:150px;height:auto}
+.survey .q-example-wide img{width:min(100%,320px);height:auto}
+.survey .q-example figcaption{color:#8a9099;font-size:13px;line-height:1.4}
+.q-example-zoom{position:fixed;inset:0;z-index:8000;display:grid;place-items:center;align-content:center;gap:12px;padding:24px;background:rgba(16,22,36,.82);cursor:zoom-out}
+.q-example-zoom img{max-width:min(92vw,420px);max-height:80vh;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.q-example-zoom span{color:#fff;font:600 14px/1.4 "Kakao Small Sans","Apple SD Gothic Neo",sans-serif;text-align:center}
+@media(prefers-reduced-motion:reduce){.survey .q-example{transition:none}}
