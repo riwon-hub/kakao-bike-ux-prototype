@@ -68,6 +68,8 @@
     prototype_start: null, done_at: null, survey_submitted: false
   };
   addEventListener('kakaobike:participant', event => { session.participant = event.detail; saveSoon(); });
+  session.recruiter = window.kakaoBikeRecruiter || '';
+  addEventListener('kakaobike:recruiter', event => { session.recruiter = event.detail; saveSoon(); });
   window.kakaoBikeAnalytics = session;
 
   /* ---------- 저장 ---------- */

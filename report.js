@@ -29,12 +29,17 @@
   const order = key => { const i = ORDER.indexOf(key); return i < 0 ? 99 : i; };
 
   let heatMode = 'heat';
+  // 팀원별 모집 목표 (각자 10명)
+  const RECRUITERS = ['박채원', '김리원', '장소영'];
+  const GOAL = 10;
+  let recruiterFilter = '전체';
 
   function load() {
     const sessions = read(KEY, []).sort((a, b) => a.started_at.localeCompare(b.started_at));
     sessions.forEach((s, i) => { s.label = s.participant ? s.participant : 'P' + (i + 1); });
     const off = new Set(read(OFF_KEY, []));
-    return { all: sessions, used: sessions.filter(s => !off.has(s.id)), off, shots: read(SHOT_KEY, {}) };
+    const mine = s => recruiterFilter === '전체' || (s.recruiter || '미지정') === recruiterFilter;
+    return { all: sessions.filter(mine), everyone: sessions.filter(s => !off.has(s.id)), used: sessions.filter(s => !off.has(s.id) && mine(s)), off, shots: read(SHOT_KEY, {}) };
   }
   function dwellBy(s) {
     const out = {};
@@ -71,10 +76,10 @@
 
   /* ---------- 그리기 ---------- */
   function render() {
-    const { all, used, off, shots } = load();
+    const { all, used, off, shots, everyone } = load();
     $('sub').textContent = `이 기기에 저장된 참여자 ${all.length}명` + (off.size ? ` · 분석 제외 ${all.length - used.length}명` : '') + ' · 다른 기기 기록은 「가져오기」로 합칠 수 있어요';
     const main = $('main');
-    if (!all.length) {
+    if (!read(KEY, []).length) {
       main.innerHTML = '<section class="empty">아직 기록이 없어요. 프로토타입을 한 번 진행하면 여기에 쌓여요.</section>';
       return;
     }
@@ -86,9 +91,23 @@
     const restarts = used.reduce((a, s) => a + s.events.filter(e => e.type === 'restart').length, 0);
     const completed = used.filter(s => s.done_at != null).length;
 
+    const done = everyone.filter(s => s.survey_submitted);
+    const recruitRows = [...RECRUITERS, '미지정'].map(who => {
+      const n = done.filter(s => (s.recruiter || '미지정') === who).length;
+      const tried = everyone.filter(s => (s.recruiter || '미지정') === who).length;
+      return { who, n, tried };
+    }).filter(r => r.who !== '미지정' || r.tried);
     main.innerHTML = `
       <section>
-        <h2>한눈에 보기</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <h2 style="margin:0">팀원별 모집 현황</h2>
+          <div class="seg">${['전체', ...RECRUITERS, ...(recruitRows.some(r => r.who === '미지정') ? ['미지정'] : [])].map(w => `<button data-recruiter="${w}" aria-pressed="${recruiterFilter === w}">${w}</button>`).join('')}</div>
+        </div>
+        <div class="kpis">${recruitRows.map(r => `<div class="kpi"><span>${esc(r.who)}</span><b>${r.n}${r.who === '미지정' ? '' : ' / ' + GOAL}명</b><small>설문 제출 기준 · 시작만 한 기록 포함 ${r.tried}건</small>${r.who === '미지정' ? '' : `<div class="fbar" style="margin-top:8px;height:8px"><i style="width:${Math.min(100, r.n / GOAL * 100)}%"></i></div>`}</div>`).join('')}</div>
+        <p class="note">위 버튼으로 팀원을 고르면 아래 분석이 그 팀원이 모은 참여자만으로 바뀌어요. 링크 끝에 <code>?from=chaewon</code> · <code>?from=riwon</code> · <code>?from=soyoung</code> 을 붙여 나눠 주면 시작 화면에서 이름이 미리 선택돼요.</p>
+      </section>
+      <section>
+        <h2>한눈에 보기${recruiterFilter === '전체' ? '' : ' · ' + esc(recruiterFilter)}</h2>
         <div class="kpis">
           <div class="kpi"><span>분석 참여자</span><b>${used.length}명</b><small>설문 제출 ${used.filter(s => s.survey_submitted).length}명</small></div>
           <div class="kpi"><span>과업 완료율</span><b>${pct(completed, used.length)}</b><small>반납 완료까지 도달 ${completed}명</small></div>
@@ -128,13 +147,13 @@
       <section>
         <h2>참여자별 기록</h2>
         <div class="scroll"><table>
-          <thead><tr><th>분석 포함</th><th>참여자</th><th>시작</th><th>시나리오</th><th>완료</th><th class="n">과업 시간</th><th class="n">클릭</th><th class="n">잘못 누름</th><th class="n">뒤로</th><th class="n">처음부터</th><th>지나간 화면</th><th></th></tr></thead>
+          <thead><tr><th>분석 포함</th><th>참여자</th><th>링크 준 사람</th><th>시작</th><th>시나리오</th><th>완료</th><th class="n">과업 시간</th><th class="n">클릭</th><th class="n">잘못 누름</th><th class="n">뒤로</th><th class="n">처음부터</th><th>지나간 화면</th><th></th></tr></thead>
           <tbody>${all.map(s => {
             const miss = s.clicks.filter(c => MISS.has(c.kind)).length;
             const path = s.visits.filter(v => !v.key.startsWith('slide') && v.key !== 'start').map(v => name(v.key)).filter((k, i, a) => k !== a[i - 1]).join(' → ');
             return `<tr class="${off.has(s.id) ? 'off' : ''}">
               <td><input type="checkbox" data-include="${esc(s.id)}" ${off.has(s.id) ? '' : 'checked'} aria-label="${esc(s.label)} 분석 포함"></td>
-              <td><b>${esc(s.label)}</b></td><td>${esc(new Date(s.started_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}</td>
+              <td><b>${esc(s.label)}</b></td><td>${esc(s.recruiter || '-')}</td><td>${esc(new Date(s.started_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}</td>
               <td>${esc(s.scenario)}</td><td>${s.done_at != null ? '<span class="flag good">완료</span>' : '<span class="flag warn">미완료</span>'}</td>
               <td class="n">${sec(taskMs(s))}</td><td class="n">${s.clicks.length}</td><td class="n">${miss}</td><td class="n">${s.clicks.filter(c => c.kind === 'back').length}</td>
               <td class="n">${s.events.filter(e => e.type === 'restart').length}</td><td class="path">${esc(path)}</td>
@@ -146,6 +165,7 @@
 
     main.querySelectorAll('canvas[data-screen]').forEach(canvas => drawMap(canvas, screens.find(x => x.key === canvas.dataset.screen), shots[canvas.dataset.screen]));
     main.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { heatMode = b.dataset.mode; render(); });
+    main.querySelectorAll('[data-recruiter]').forEach(b => b.onclick = () => { recruiterFilter = b.dataset.recruiter; render(); });
     main.querySelectorAll('[data-include]').forEach(box => box.onchange = () => {
       const set = new Set(read(OFF_KEY, []));
       box.checked ? set.delete(box.dataset.include) : set.add(box.dataset.include);
@@ -272,10 +292,10 @@
     const { used } = load();
     const keys = ORDER.filter(k => used.some(s => s.visits.some(v => v.key === k)));
     download(`kakao-bike-참여자별_${stamp()}.csv`, csv(
-      ['참여자', '세션ID', '시작', '시나리오', '완료', '과업시간(초)', '클릭', '잘못누름', '뒤로가기', '처음부터', '설문제출', ...keys.map(k => name(k) + '(초)')],
+      ['참여자', '링크 준 사람', '세션ID', '시작', '시나리오', '완료', '과업시간(초)', '클릭', '잘못누름', '뒤로가기', '처음부터', '설문제출', ...keys.map(k => name(k) + '(초)')],
       used.map(s => {
         const d = dwellBy(s);
-        return [s.label, s.id, s.started_at, s.scenario, s.done_at != null ? 'Y' : 'N', taskMs(s) == null ? '' : (taskMs(s) / 1000).toFixed(1), s.clicks.length,
+        return [s.label, s.recruiter || '', s.id, s.started_at, s.scenario, s.done_at != null ? 'Y' : 'N', taskMs(s) == null ? '' : (taskMs(s) / 1000).toFixed(1), s.clicks.length,
           s.clicks.filter(c => MISS.has(c.kind)).length, s.clicks.filter(c => c.kind === 'back').length, s.events.filter(e => e.type === 'restart').length,
           s.survey_submitted ? 'Y' : 'N', ...keys.map(k => d[k] == null ? '' : (d[k] / 1000).toFixed(1))];
       })

@@ -54,6 +54,15 @@
   let closeDeck = null;
 
   /* ---------- 참여자 이름 ---------- */
+  // 링크를 나눠 준 팀원 (각자 10명씩 모집). 링크 끝에 ?from=chaewon / riwon / soyoung 을 붙이면 미리 선택됨
+  const RECRUITERS = [['chaewon', '박채원'], ['riwon', '김리원'], ['soyoung', '장소영']];
+  const fromParam = (() => {
+    const value = (new URLSearchParams(location.search).get('from') || '').trim().toLowerCase();
+    const hit = RECRUITERS.find(([key, name]) => key === value || name === value || name.slice(1) === value);
+    return hit ? hit[1] : '';
+  })();
+  let recruiter = '';
+
   function askName(then) {
     const box = document.createElement('div');
     box.className = 'flow-start';
@@ -61,7 +70,12 @@
       <h1>사용성 테스트를 시작할게요</h1>
       <p>기록에 쓸 이름이나 닉네임을 적어 주세요.</p>
       <input name="name" type="text" maxlength="30" autocomplete="off" placeholder="예: 소영, 참여자3" aria-label="이름 또는 닉네임">
-      <small class="flow-start-error" hidden>이름이나 닉네임을 적어 주세요.</small>
+      <small class="flow-start-error" data-for="name" hidden>이름이나 닉네임을 적어 주세요.</small>
+      <fieldset class="flow-start-from">
+        <legend>누구에게 링크를 받았나요?</legend>
+        <div>${RECRUITERS.map(([key, name]) => `<label><input type="radio" name="recruiter" value="${name}"${fromParam === name ? ' checked' : ''}><span>${name}</span></label>`).join('')}</div>
+      </fieldset>
+      <small class="flow-start-error" data-for="recruiter" hidden>링크를 보내 준 사람을 골라 주세요.</small>
       <button type="submit">시작하기</button>
     </form>`;
     document.body.append(box);
@@ -71,10 +85,17 @@
     form.addEventListener('submit', event => {
       event.preventDefault();
       const name = input.value.replace(/\s+/g, ' ').trim();
-      if (!name) { form.querySelector('.flow-start-error').hidden = false; input.focus(); return; }
+      const picked = form.querySelector('[name=recruiter]:checked')?.value || '';
+      form.querySelector('[data-for=name]').hidden = !!name;
+      form.querySelector('[data-for=recruiter]').hidden = !!picked;
+      if (!name) { input.focus(); return; }
+      if (!picked) { form.querySelector('[name=recruiter]').focus(); return; }
       participant = name;
+      recruiter = picked;
       window.kakaoBikeParticipant = name;
+      window.kakaoBikeRecruiter = picked;
       window.dispatchEvent(new CustomEvent('kakaobike:participant', { detail: name }));
+      window.dispatchEvent(new CustomEvent('kakaobike:recruiter', { detail: picked }));
       box.remove();
       then();
     });
@@ -89,6 +110,7 @@
     deck.setAttribute('role', 'dialog');
     deck.setAttribute('aria-label', '테스트 안내');
     deck.innerHTML = `<img alt=""><div class="intro-prev" aria-label="이전 장"></div>
+      <div class="intro-rotate">휴대폰을 가로로 돌리면 슬라이드가 크게 보여요</div>
       <div class="intro-hint"><span class="intro-dots">${SLIDES.map(() => '<i></i>').join('')}</span><span class="intro-label"></span></div>`;
     document.body.append(deck);
     // 미리 불러와서 넘길 때 깜빡이지 않게
@@ -220,6 +242,7 @@
         submitted_at: new Date().toISOString(),
         scenario: scenario ? scenario.options[scenario.selectedIndex].text : '',
         participant,
+        recruiter,
         prototype_minutes: prototypeStartedAt ? ((Date.now() - prototypeStartedAt) / 60000).toFixed(1) : '',
         analytics_session: window.kakaoBikeAnalytics ? window.kakaoBikeAnalytics.id : ''
       };
@@ -252,7 +275,7 @@
   }
   function downloadCsv() {
     const rows = readAll();
-    const headers = ['submitted_at', 'participant', 'scenario', 'prototype_minutes', 'analytics_session', ...REQUIRED, 'E1'];
+    const headers = ['submitted_at', 'participant', 'recruiter', 'scenario', 'prototype_minutes', 'analytics_session', ...REQUIRED, 'E1'];
     const cell = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
     const csv = '﻿' + [headers.join(','), ...rows.map(r => headers.map(h => cell(r[h])).join(','))].join('\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -305,6 +328,7 @@
   }
   function paintNav() {
     const step = currentStep();
+    document.body.dataset.step = step;
     if (phone.dataset.stage === 'done') protoDone = true;
     const at = STEPS.findIndex(([key]) => key === step);
     const [answered, total] = surveyProgress();

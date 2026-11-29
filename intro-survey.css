@@ -115,3 +115,25 @@ body.has-flow-bar .intro-deck{top:calc(var(--flow-bar) + env(safe-area-inset-top
  .survey-cta{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));justify-content:space-between;font-size:14px;padding:12px}
  .survey-cta button{flex:none}
 }
+
+/* ---------- 링크 받은 사람 선택 ---------- */
+.flow-start-from{margin:6px 0 0;padding:0;border:0;min-width:0}
+.flow-start-from legend{padding:0;margin-bottom:10px;font-weight:700;color:#191a1c}
+.flow-start-from div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.flow-start-from label{position:relative;cursor:pointer}
+.flow-start-from input{position:absolute;opacity:0;pointer-events:none}
+.flow-start-from span{display:grid;place-items:center;min-height:50px;border:1.5px solid #dfe2e7;border-radius:14px;font-weight:700;color:#3d424a;transition:background .15s,border-color .15s}
+.flow-start-from input:checked+span{background:#191a1c;border-color:#191a1c;color:#fee500}
+.flow-start-from input:focus-visible+span{outline:2px solid #fee500;outline-offset:2px}
+/* ---------- 휴대폰: 슬라이드 ---------- */
+.intro-deck .intro-hint{white-space:nowrap}
+.intro-deck .intro-rotate{display:none}
+@media (orientation:portrait) and (max-width:700px){
+ .intro-deck .intro-rotate{display:block;position:absolute;left:50%;top:calc(50% - 50vw * 9 / 16 - 46px);translate:-50% 0;white-space:nowrap;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font:600 13px/1.2 "Kakao Small Sans","Apple SD Gothic Neo",sans-serif}
+ .intro-deck .intro-rotate::before{content:"⟳ ";color:#fee500}
+ .intro-deck .intro-hint{bottom:max(22px,env(safe-area-inset-bottom));font-size:13px;gap:10px}
+}
+/* 휴대폰 가로 화면에서 프로토타입은 세로로 보도록 안내 */
+@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
+ body[data-step=proto]::after{content:"↻ 프로토타입은 휴대폰을 세로로 돌려서 해 주세요";position:fixed;z-index:6500;left:50%;bottom:max(12px,env(safe-area-inset-bottom));translate:-50% 0;white-space:nowrap;padding:10px 16px;border-radius:999px;background:rgba(20,21,23,.88);color:#fff;font:600 13px/1.2 "Kakao Small Sans","Apple SD Gothic Neo",sans-serif;pointer-events:none}
+}
