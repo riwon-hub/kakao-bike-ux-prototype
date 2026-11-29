@@ -52,7 +52,7 @@
     B4: ['assets/survey/warn.webp', '서비스 불가 구역 경고 화면', 'tall'],
     C4: ['assets/survey/ride-route.webp', '선택한 반납 구역까지 이어진 길안내', 'tall']
   };
-  const example = id => EXAMPLES[id] ? `<figure class="q-example q-example-${EXAMPLES[id][2]}"><button type="button" aria-label="화면 예시 크게 보기"><img src="${EXAMPLES[id][0]}" alt="${EXAMPLES[id][1]}" loading="lazy"></button><figcaption>참고 화면 · ${EXAMPLES[id][1]}</figcaption></figure>` : '';
+  const example = id => EXAMPLES[id] ? `<figure class="q-example q-example-${EXAMPLES[id][2]}"><button type="button" aria-label="화면 예시 크게 보기"><img src="${EXAMPLES[id][0]}" alt="${EXAMPLES[id][1]}"></button><figcaption>참고 화면 · ${EXAMPLES[id][1]}</figcaption></figure>` : '';
   const LIKERT_IDS = LIKERT_SECTIONS.flatMap(([, , items]) => items.map(text => text.split('.')[0]));
   const REQUIRED = [...BASIC.map(([id]) => id), ...LIKERT_IDS];
 
@@ -232,14 +232,20 @@
     document.body.append(root);
     const form = root.querySelector('form');
     // 화면 예시는 해당 문항까지 내려왔을 때 나타나고, 누르면 크게 보임
-    const figures = [...root.querySelectorAll('.q-example')];
-    if ('IntersectionObserver' in window) {
-      const seen = new IntersectionObserver(entries => entries.forEach(entry => {
-        if (entry.isIntersecting) { entry.target.classList.add('shown'); seen.unobserve(entry.target); }
-      }), { root, rootMargin: '0px 0px -25% 0px' });
-      figures.forEach(figure => seen.observe(figure.closest('.q')));
-      figures.forEach(figure => { figure.closest('.q').classList.add('has-example'); });
-    } else figures.forEach(figure => figure.closest('.q').classList.add('shown'));
+    // (IntersectionObserver 대신 스크롤 위치로 직접 확인: 아이폰 등 어떤 브라우저에서도 동작)
+    const waiting = [...root.querySelectorAll('.q-example')].map(figure => figure.closest('.q'));
+    const reveal = () => {
+      const limit = (window.innerHeight || document.documentElement.clientHeight) * 0.85;
+      for (let i = waiting.length - 1; i >= 0; i--) {
+        if (waiting[i].getBoundingClientRect().top < limit) { waiting[i].classList.add('shown'); waiting.splice(i, 1); }
+      }
+    };
+    waiting.forEach(q => q.classList.add('has-example'));
+    root.addEventListener('scroll', reveal, { passive: true });
+    window.addEventListener('resize', reveal);
+    window.addEventListener('scroll', reveal, { passive: true });
+    document.addEventListener('touchmove', reveal, { passive: true });
+    requestAnimationFrame(reveal);
     root.addEventListener('click', event => {
       const button = event.target.closest('.q-example button');
       if (!button) return;
