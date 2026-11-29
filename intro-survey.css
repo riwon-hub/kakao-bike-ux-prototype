@@ -137,3 +137,26 @@ body.has-flow-bar .intro-deck{top:calc(var(--flow-bar) + env(safe-area-inset-top
 @media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
  body[data-step=proto]::after{content:"↻ 프로토타입은 휴대폰을 세로로 돌려서 해 주세요";position:fixed;z-index:6500;left:50%;bottom:max(12px,env(safe-area-inset-bottom));translate:-50% 0;white-space:nowrap;padding:10px 16px;border-radius:999px;background:rgba(20,21,23,.88);color:#fff;font:600 13px/1.2 "Kakao Small Sans","Apple SD Gothic Neo",sans-serif;pointer-events:none}
 }
+
+/* 프로토타입 진행 안내 띠 (guide.js) */
+.proto-guide{display:none}
+body[data-step=proto] .proto-guide:not([hidden]){
+ display:flex;align-items:center;gap:10px;position:fixed;z-index:6990;left:50%;translate:-50% 0;
+ top:calc(var(--flow-bar) + env(safe-area-inset-top) + 12px);max-width:calc(100vw - 32px);box-sizing:border-box;
+ padding:11px 20px 11px 11px;border-radius:999px;background:#fee500;color:#191a1c;box-shadow:0 8px 24px rgba(0,0,0,.22);
+ font:700 17px/1.3 "Kakao Small Sans","Apple SD Gothic Neo",sans-serif;letter-spacing:-.02em;pointer-events:none;
+}
+.proto-guide-step{flex:none;padding:4px 9px;border-radius:999px;background:#191a1c;color:#fee500;font-size:13px;font-weight:800}
+.proto-guide-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proto-guide.changed{animation:proto-guide-pop .5s ease}
+@keyframes proto-guide-pop{0%{transform:scale(.94);opacity:.4}60%{transform:scale(1.03)}100%{transform:none;opacity:1}}
+@media(max-width:700px), (max-width:1000px) and (pointer:coarse){
+ :root{--guide-bar:40px}
+ body.has-flow-bar[data-step=proto]{--mobile-top-inset:calc(var(--flow-bar) + var(--guide-bar) + env(safe-area-inset-top,0px))}
+ body[data-step=proto] .proto-guide:not([hidden]){
+  left:0;right:0;translate:none;max-width:none;top:calc(var(--flow-bar) + env(safe-area-inset-top));height:var(--guide-bar);
+  padding:0 12px;border-radius:0;box-shadow:none;font-size:14px;gap:8px;
+ }
+ .proto-guide-step{font-size:11px;padding:3px 7px}
+}
+@media(prefers-reduced-motion:reduce){.proto-guide.changed{animation:none}}
